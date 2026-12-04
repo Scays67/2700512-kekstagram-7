@@ -1,3 +1,4 @@
 import { getSimilarPhotos } from './data.js';
+import { renderThumbnails } from './thumbnails.js';
 
-getSimilarPhotos();
+renderThumbnails(getSimilarPhotos());
