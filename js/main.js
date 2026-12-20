@@ -4,6 +4,7 @@ import { openBigPicture } from './big-picture.js';
 import { initUploadForm } from './form.js';
 import { initEditor } from './editor.js';
 import { initFilters } from './filters.js';
+import { showLoadErrorMessage } from './message.js';
 
 initUploadForm();
 initEditor();
@@ -15,6 +16,6 @@ getData()
       renderThumbnails(filteredPhotos, openBigPicture);
     });
   })
-  .catch(() => {
-    // При необходимости здесь можно показать сообщение об ошибке загрузки
+  .catch((error) => {
+    showLoadErrorMessage(error.message);
   });
