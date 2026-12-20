@@ -1,17 +1,25 @@
 // js/form.js
 
 import { resetEditor } from './editor.js';
+import { sendData } from './api.js';
+import { showSuccessMessage, showErrorMessage } from './message.js';
 
 const MAX_HASHTAGS_COUNT = 5;
 const MAX_HASHTAG_LENGTH = 20;
 const MAX_COMMENT_LENGTH = 140;
 const HASHTAG_REGEX = /^#[a-zа-яё0-9]+$/i;
 
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
+
 const bodyElement = document.body;
 const uploadFormElement = document.querySelector('.img-upload__form');
 const fileInputElement = uploadFormElement.querySelector('.img-upload__input');
 const overlayElement = uploadFormElement.querySelector('.img-upload__overlay');
 const cancelButtonElement = uploadFormElement.querySelector('.img-upload__cancel');
+const submitButtonElement = uploadFormElement.querySelector('.img-upload__submit');
 const hashtagsInputElement = uploadFormElement.querySelector('.text__hashtags');
 const descriptionInputElement = uploadFormElement.querySelector('.text__description');
 
@@ -88,6 +96,13 @@ const isTextFieldFocused = () =>
   document.activeElement === hashtagsInputElement ||
   document.activeElement === descriptionInputElement;
 
+const toggleSubmitButton = (isDisabled) => {
+  submitButtonElement.disabled = isDisabled;
+  submitButtonElement.textContent = isDisabled
+    ? SubmitButtonText.SENDING
+    : SubmitButtonText.IDLE;
+};
+
 const onDocumentKeydown = (evt) => {
   if (evt.key === 'Escape') {
     if (isTextFieldFocused()) {
@@ -110,10 +125,30 @@ const onFileInputChange = () => {
   openUploadForm();
 };
 
-const onFormSubmit = (evt) => {
+const onFormReset = () => {
+  fileInputElement.value = '';
+  pristine.reset();
+  resetEditor();
+};
+
+const onFormSubmit = async (evt) => {
+  evt.preventDefault();
+
   const isValid = pristine.validate();
   if (!isValid) {
-    evt.preventDefault();
+    return;
+  }
+
+  toggleSubmitButton(true);
+
+  try {
+    await sendData(new FormData(uploadFormElement));
+    closeUploadForm();
+    showSuccessMessage();
+  } catch (err) {
+    showErrorMessage();
+  } finally {
+    toggleSubmitButton(false);
   }
 };
 
@@ -129,9 +164,6 @@ function closeUploadForm() {
   overlayElement.classList.add('hidden');
   bodyElement.classList.remove('modal-open');
   uploadFormElement.reset();
-  fileInputElement.value = '';
-  pristine.reset();
-  resetEditor();
   document.removeEventListener('keydown', onDocumentKeydown);
   cancelButtonElement.removeEventListener('click', onCancelButtonClick);
 }
@@ -139,6 +171,7 @@ function closeUploadForm() {
 const initUploadForm = () => {
   fileInputElement.addEventListener('change', onFileInputChange);
   uploadFormElement.addEventListener('submit', onFormSubmit);
+  uploadFormElement.addEventListener('reset', onFormReset);
 };
 
 export { initUploadForm };
